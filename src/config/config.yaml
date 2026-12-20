@@ -1,0 +1,45 @@
+# Single source of truth for the whole project (PRD 4.1).
+# Change values here, never hard-code them in notebooks or scripts.
+
+paths:
+  data: dataset/ecommerce_sessions.csv
+  data_dictionary: dataset/data_dictionary.csv
+  models_dir: models
+
+random_seed: 42
+test_size: 0.2
+target: Converted
+
+# Decision threshold. 0.5 is only a placeholder; Step 4 tunes it from business value.
+threshold: 0.5
+
+columns:
+  # Counts / durations / PageValues are right-skewed with many zeros -> log1p + scale
+  skewed_numeric:
+    - Administrative
+    - Administrative_Duration
+    - Informational
+    - Informational_Duration
+    - ProductRelated
+    - ProductRelated_Duration
+    - PageValues
+  # Already small-range numeric columns -> only scale
+  other_numeric:
+    - BounceRates
+    - ExitRates
+    - SpecialDay
+  # Categories. OperatingSystems/Browser/Region/TrafficType are int-coded IDs,
+  # but they are CATEGORIES (Region 3 is not "more" than Region 1) -> one-hot encode.
+  categorical:
+    - Month
+    - VisitorType
+    - OperatingSystems
+    - Browser
+    - Region
+    - TrafficType
+  boolean:
+    - Weekend
+
+# Columns to leave out of the model. Empty for now.
+# PageValues may be "deployment leakage" (see PRD 2.2): decide in Step 4 and document it.
+drop_columns: []
