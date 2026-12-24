@@ -20,6 +20,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 
 from src.config.settings import Settings, get_settings
+from src.features.engineering import FeatureEngineer
 
 
 def _to_float(x: pd.DataFrame | np.ndarray) -> np.ndarray:
@@ -32,11 +33,21 @@ def _to_str(x: pd.DataFrame | np.ndarray) -> np.ndarray:
     return np.asarray(x).astype(str)
 
 
-def build_preprocessor(settings: Settings | None = None) -> ColumnTransformer:
-    """Build the (unfitted) preprocessing ColumnTransformer."""
+def build_preprocessor(
+    settings: Settings | None = None, include_engineered: bool = False
+) -> ColumnTransformer:
+    """Build the (unfitted) preprocessing ColumnTransformer.
+
+    Args:
+        settings: project settings (default: loaded from config.yaml).
+        include_engineered: also treat the engineered columns (total_pages, ...).
+            Only use this on data that already went through `FeatureEngineer`;
+            `build_feature_preprocessor` does that for you.
+    """
     s = settings or get_settings()
     cols = s.columns
     drop = set(s.drop_columns)
+    extra = s.features if include_engineered else None
 
     def keep(names: list[str]) -> list[str]:
         return [c for c in names if c not in drop]
@@ -57,11 +68,37 @@ def build_preprocessor(settings: Settings | None = None) -> ColumnTransformer:
 
     return ColumnTransformer(
         transformers=[
-            ("skewed_num", skewed, keep(cols.skewed_numeric)),
-            ("other_num", StandardScaler(), keep(cols.other_numeric)),
+            (
+                "skewed_num",
+                skewed,
+                keep(cols.skewed_numeric + (extra.skewed_numeric if extra else [])),
+            ),
+            (
+                "other_num",
+                StandardScaler(),
+                keep(cols.other_numeric + (extra.other_numeric if extra else [])),
+            ),
             ("categorical", categorical, keep(cols.categorical)),
-            ("boolean", boolean, keep(cols.boolean)),
+            ("boolean", boolean, keep(cols.boolean + (extra.boolean if extra else []))),
         ],
         remainder="drop",
+        sparse_threshold=0,  # always return a dense array (SHAP, XGBoost and LIME need it)
         verbose_feature_names_out=False,
+    )
+
+
+def build_feature_preprocessor(settings: Settings | None = None) -> Pipeline | ColumnTransformer:
+    """Preprocessing used by the real models: feature engineering first, then encoding.
+
+    Returns the plain preprocessor when `features.enabled` is false in config.yaml,
+    so switching the engineered features off is a one-word config change.
+    """
+    s = settings or get_settings()
+    if not s.features.enabled:
+        return build_preprocessor(s)
+    return Pipeline(
+        [
+            ("engineer", FeatureEngineer(peak_months=tuple(s.features.peak_months))),
+            ("columns", build_preprocessor(s, include_engineered=True)),
+        ]
     )

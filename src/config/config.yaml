@@ -43,3 +43,20 @@ columns:
 # Columns to leave out of the model. Empty for now.
 # PageValues may be "deployment leakage" (see PRD 2.2): decide in Step 4 and document it.
 drop_columns: []
+
+# Engineered features (built by src/features/engineering.py inside the Pipeline).
+# They are listed here only so the preprocessor knows how to treat each one.
+features:
+  enabled: true
+  peak_months: [Nov, Dec]   # festive season, see EDA chart 3
+  skewed_numeric:           # right-skewed with many zeros -> log1p + scale
+    - total_pages
+    - total_duration
+    - avg_time_per_page
+    - pages_per_minute
+  other_numeric:
+    - product_page_share
+    - bounce_exit_gap
+  boolean:
+    - is_peak_season
+    - is_returning

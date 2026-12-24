@@ -25,6 +25,16 @@ class ColumnsConfig(BaseModel):
     boolean: list[str]
 
 
+class FeaturesConfig(BaseModel):
+    """Engineered features (created by `FeatureEngineer`)."""
+
+    enabled: bool = False
+    peak_months: list[str] = Field(default_factory=lambda: ["Nov", "Dec"])
+    skewed_numeric: list[str] = Field(default_factory=list)
+    other_numeric: list[str] = Field(default_factory=list)
+    boolean: list[str] = Field(default_factory=list)
+
+
 class Settings(BaseModel):
     """All project settings, validated by pydantic."""
 
@@ -34,6 +44,7 @@ class Settings(BaseModel):
     target: str
     threshold: float = Field(0.5, ge=0.0, le=1.0)
     columns: ColumnsConfig
+    features: FeaturesConfig = Field(default_factory=FeaturesConfig)
     drop_columns: list[str] = Field(default_factory=list)
 
     @property
@@ -48,9 +59,7 @@ class Settings(BaseModel):
     def feature_columns(self) -> list[str]:
         """All input columns the model uses (after dropping `drop_columns`)."""
         cols = self.columns
-        all_cols = (
-            cols.skewed_numeric + cols.other_numeric + cols.categorical + cols.boolean
-        )
+        all_cols = cols.skewed_numeric + cols.other_numeric + cols.categorical + cols.boolean
         return [c for c in all_cols if c not in self.drop_columns]
 
 
