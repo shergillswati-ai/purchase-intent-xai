@@ -77,8 +77,9 @@ def main() -> dict:
         metrics["roc_auc"],
         metrics["accuracy"],
     )
-    logger.info("Buyer share in test set: %.3f (a 'never buys' model gets no buyers)", y_test.mean())
-
+    logger.info(
+        "Buyer share in test set: %.3f (a 'never buys' model gets no buyers)", y_test.mean()
+    )
     settings.models_dir.mkdir(parents=True, exist_ok=True)
     joblib.dump(pipe, settings.models_dir / ARTIFACT_NAME)
     with (settings.models_dir / METRICS_NAME).open("w", encoding="utf-8") as f:
