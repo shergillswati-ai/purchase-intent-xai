@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, Field
@@ -35,6 +36,29 @@ class FeaturesConfig(BaseModel):
     boolean: list[str] = Field(default_factory=list)
 
 
+VARIANTS = ("with_pagevalues", "no_pagevalues")
+Variant = Literal["with_pagevalues", "no_pagevalues"]
+
+
+class CVConfig(BaseModel):
+    n_splits: int = Field(5, ge=2, le=10)
+
+
+class BusinessConfig(BaseModel):
+    """Money assumptions used to pick the decision threshold."""
+
+    value_per_buyer: float = Field(25.0, gt=0.0)
+    cost_per_contact: float = Field(2.0, ge=0.0)
+
+
+class DeploymentConfig(BaseModel):
+    variant: Variant = "no_pagevalues"
+    # "auto" = the model with the best cross-validated PR-AUC; or force one by name.
+    model: Literal[
+        "auto", "LogReg", "DecisionTree", "RandomForest", "XGBoost", "LightGBM", "CatBoost"
+    ] = "auto"
+
+
 class Settings(BaseModel):
     """All project settings, validated by pydantic."""
 
@@ -45,6 +69,9 @@ class Settings(BaseModel):
     threshold: float = Field(0.5, ge=0.0, le=1.0)
     columns: ColumnsConfig
     features: FeaturesConfig = Field(default_factory=FeaturesConfig)
+    cv: CVConfig = Field(default_factory=CVConfig)
+    business: BusinessConfig = Field(default_factory=BusinessConfig)
+    deployment: DeploymentConfig = Field(default_factory=DeploymentConfig)
     drop_columns: list[str] = Field(default_factory=list)
 
     @property
@@ -54,6 +81,23 @@ class Settings(BaseModel):
     @property
     def models_dir(self) -> Path:
         return PROJECT_ROOT / self.paths.models_dir
+
+    def for_variant(self, variant: Variant) -> Settings:
+        """Copy of the settings for one model variant (with or without PageValues)."""
+        if variant not in VARIANTS:
+            raise ValueError(f"Unknown variant {variant!r}. Choose one of {VARIANTS}.")
+        copy = self.model_copy(deep=True)
+        dropped = [c for c in self.drop_columns if c != "PageValues"]
+        copy.drop_columns = dropped + (["PageValues"] if variant == "no_pagevalues" else [])
+        return copy
+
+    def model_path(self, variant: Variant) -> Path:
+        """Where the fitted pipeline of a variant is saved."""
+        return self.models_dir / f"{variant}_model.joblib"
+
+    @property
+    def deployed_model_path(self) -> Path:
+        return self.model_path(self.deployment.variant)
 
     @property
     def feature_columns(self) -> list[str]:

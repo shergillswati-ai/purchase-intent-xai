@@ -1,0 +1,66 @@
+{
+  "variant": "no_pagevalues",
+  "model": "XGBoost",
+  "uses_page_values": false,
+  "threshold": 0.23,
+  "business": {
+    "value_per_buyer": 25.0,
+    "cost_per_contact": 2.0
+  },
+  "cv": {
+    "n_splits": 5,
+    "pr_auc_mean": 0.5204028004483828,
+    "pr_auc_std": 0.024543385229359765,
+    "roc_auc_mean": 0.8219198351619671,
+    "profit_per_1000_oof": 2411.979166666667
+  },
+  "holdout_at_threshold": {
+    "pr_auc": 0.5438296876688553,
+    "recall": 0.9177718832891246,
+    "precision": 0.2536656891495601,
+    "f1": 0.3974727168294084,
+    "roc_auc": 0.8422871723193881,
+    "accuracy": 0.5629166666666666,
+    "threshold": 0.23,
+    "confusion_matrix": [
+      [
+        1005,
+        1018
+      ],
+      [
+        31,
+        346
+      ]
+    ]
+  },
+  "holdout_at_0.5": {
+    "pr_auc": 0.5438296876688553,
+    "recall": 0.726790450928382,
+    "precision": 0.40353460972017674,
+    "f1": 0.5189393939393939,
+    "roc_auc": 0.8422871723193881,
+    "accuracy": 0.7883333333333333,
+    "threshold": 0.5,
+    "confusion_matrix": [
+      [
+        1618,
+        405
+      ],
+      [
+        103,
+        274
+      ]
+    ]
+  },
+  "holdout_profit_per_1000": 2467.5,
+  "n_train": 9600,
+  "n_test": 2400,
+  "random_seed": 42,
+  "trained_at_utc": "2026-12-25T13:45:24+00:00",
+  "library_versions": {
+    "scikit-learn": "1.9.1",
+    "xgboost": "3.5.0",
+    "lightgbm": "4.7.0",
+    "catboost": "1.2.10"
+  }
+}

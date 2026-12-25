@@ -10,7 +10,8 @@ random_seed: 42
 test_size: 0.2
 target: Converted
 
-# Decision threshold. 0.5 is only a placeholder; Step 4 tunes it from business value.
+# Decision threshold used ONLY by the baseline. The real models choose their threshold
+# from business value during training (see `business` below) and save it with the model.
 threshold: 0.5
 
 columns:
@@ -60,3 +61,22 @@ features:
   boolean:
     - is_peak_season
     - is_returning
+
+# Cross-validation (stratified, so every fold keeps ~15.7% buyers).
+cv:
+  n_splits: 5
+
+# Business assumptions that decide the threshold (change them to match the real shop).
+# Flag a session -> we act (offer, live chat). Profit = value of real buyers reached
+# minus the cost of every contact we make.
+business:
+  value_per_buyer: 25.0   # gained when a flagged session really is a buyer
+  cost_per_contact: 2.0   # cost of acting on one flagged session (discount, agent time)
+
+# Which trained variant the API and dashboard serve.
+#   with_pagevalues : uses PageValues (best score, but PageValues is only known late
+#                     in a visit, so it may not exist when we need to predict)
+#   no_pagevalues   : honest early-session model (safer default for live scoring)
+deployment:
+  variant: no_pagevalues
+  model: XGBoost   # auto = best CV PR-AUC. XGBoost is tied with the best and loads everywhere.
