@@ -224,3 +224,24 @@ def test_readme_results_block_is_built_from_the_models_folder(tmp_path):
     text = readme.read_text()
     assert "STALE-NUMBERS" not in text
     assert text.startswith("intro") and text.rstrip().endswith("end")
+
+
+def test_readme_xai_block_is_built_from_the_summary(tmp_path):
+    from src.models.readme_results import build_xai_block
+
+    summary = {
+        "model": "XGBClassifier",
+        "top_features": [
+            {"feature": "ProductRelated", "share": 0.24, "direction": "higher value raises"}
+        ],
+        "lime": {
+            "k": 3.0,
+            "sessions": 30.0,
+            "shap_lime_top_k_overlap": 0.5,
+            "lime_repeat_top_k_overlap": 0.6,
+        },
+    }
+    (tmp_path / "xai_summary.json").write_text(json.dumps(summary))
+    block = build_xai_block(tmp_path)
+    assert "| ProductRelated | 24.0% | higher value raises |" in block
+    assert "matched SHAP's top 3 50% of the time" in block

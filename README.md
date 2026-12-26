@@ -4,8 +4,8 @@ Predicts whether an online shopping session ends in a purchase, and (in the next
 explains each prediction with SHAP and LIME and serves it through a FastAPI service and a
 Streamlit dashboard.
 
-> **Status:** data, EDA, feature engineering and the six-model comparison are done.
-> Explainability, API, dashboard, Docker and CI are next (see the roadmap at the bottom).
+> **Status:** data, EDA, feature engineering, model comparison and explainability (SHAP, LIME,
+> model card) are done. API, dashboard, Docker and CI are next (see the roadmap at the bottom).
 
 ## What the data says
 
@@ -57,6 +57,28 @@ The deployed model is the **no-PageValues** XGBoost (`deployment.variant` and `d
 At the business threshold it finds 92% of the buyers in the test rows; 25% of the sessions it flags really buy.
 <!-- RESULTS:END -->
 
+<!-- XAI:START -->
+## Explainability (SHAP and LIME)
+
+The deployed XGBoost is explained with **SHAP** (exact for tree models, values add up to the model score) and cross-checked with **LIME**. Share of the total SHAP importance on the held-out test rows:
+
+| Feature | Share | Effect |
+|---|---|---|
+| ProductRelated | 20.3% | higher value raises the buy score |
+| ExitRates | 16.0% | higher value lowers the buy score |
+| total_pages | 14.6% | higher value raises the buy score |
+| BounceRates | 7.3% | higher value lowers the buy score |
+| total_duration | 5.1% | higher value raises the buy score |
+
+![SHAP global importance](docs/images/22_shap_global.png)
+
+One prediction at a time, SHAP shows what pushed that visitor's score up or down:
+
+![One session explained](docs/images/26_shap_local_borderline.png)
+
+On 30 random test sessions LIME's top 3 features matched SHAP's top 3 49% of the time, and LIME matched itself across two runs 64% of the time. SHAP is therefore the main explanation and LIME a sanity check. Details: `notebooks/04_xai.ipynb` and the [model card](docs/model_card.md).
+<!-- XAI:END -->
+
 ## Setup (Windows PowerShell)
 
 ```powershell
@@ -71,7 +93,8 @@ python -m pip install -r requirements.txt
 python -m pytest -q                     # tests
 python -m ruff check .                  # lint
 python -m src.models.train              # compare the models, save the winners (about 1 minute)
-python -m src.models.readme_results     # refresh the Results section above from models/
+python -m src.explain.run               # SHAP + LIME summary and docs/model_card.md
+python -m src.models.readme_results     # refresh the Results and Explainability sections from models/
 ```
 
 Notebooks (open in VS Code and choose the `.venv` kernel):
@@ -81,6 +104,7 @@ Notebooks (open in VS Code and choose the `.venv` kernel):
 | `notebooks/01_eda.ipynb` | Exploratory analysis, 10 charts with takeaways |
 | `notebooks/02_features.ipynb` | Feature engineering and two importance methods |
 | `notebooks/03_modeling.ipynb` | Model comparison, threshold, imbalance experiment |
+| `notebooks/04_xai.ipynb` | SHAP (global and per session), LIME, SHAP vs LIME agreement |
 
 ## Project layout
 
@@ -91,11 +115,12 @@ src/data/                loading and validation
 src/features/            FeatureEngineer (8 behaviour features)
 src/preprocessing/       ColumnTransformer inside a Pipeline
 src/models/              model zoo, training, threshold logic, imbalance experiment
+src/explain/             SHAP and LIME explainers, model card builder
 src/utils/               logging and metrics
 tests/                   pytest suite
-notebooks/               EDA, features, modelling
+notebooks/               EDA, features, modelling, explainability
 models/                  saved pipelines, reports, comparison table
-docs/                    PRD, chart images
+docs/                    PRD, chart images, model card
 ```
 
 ## Design decisions
@@ -113,7 +138,7 @@ docs/                    PRD, chart images
 - [x] EDA with takeaways
 - [x] Feature engineering and importance analysis
 - [x] Six models, stratified CV, business threshold, imbalance experiment
-- [ ] SHAP and LIME explanations, model card
+- [x] SHAP and LIME explanations, model card
 - [ ] FastAPI service (`/predict`, `/health`)
 - [ ] Streamlit dashboard
 - [ ] Docker, MLflow, GitHub Actions

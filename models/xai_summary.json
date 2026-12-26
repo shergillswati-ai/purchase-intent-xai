@@ -1,0 +1,76 @@
+{
+  "variant": "no_pagevalues",
+  "model": "XGBoost",
+  "n_test_rows": 2400,
+  "base_value": 0.08342213183641434,
+  "shap_additivity_max_error": 4.76837158203125e-06,
+  "top_features": [
+    {
+      "feature": "ProductRelated",
+      "mean_abs_shap": 0.5408999919891357,
+      "share": 0.20286811888217926,
+      "direction": "higher value raises the buy score"
+    },
+    {
+      "feature": "ExitRates",
+      "mean_abs_shap": 0.4271019399166107,
+      "share": 0.16018740832805634,
+      "direction": "higher value lowers the buy score"
+    },
+    {
+      "feature": "total_pages",
+      "mean_abs_shap": 0.38862526416778564,
+      "share": 0.14575648307800293,
+      "direction": "higher value raises the buy score"
+    },
+    {
+      "feature": "BounceRates",
+      "mean_abs_shap": 0.19426502287387848,
+      "share": 0.07286038249731064,
+      "direction": "higher value lowers the buy score"
+    },
+    {
+      "feature": "total_duration",
+      "mean_abs_shap": 0.13662922382354736,
+      "share": 0.05124369636178017,
+      "direction": "higher value raises the buy score"
+    },
+    {
+      "feature": "bounce_exit_gap",
+      "mean_abs_shap": 0.13591893017292023,
+      "share": 0.05097729712724686,
+      "direction": "higher value lowers the buy score"
+    },
+    {
+      "feature": "Administrative_Duration",
+      "mean_abs_shap": 0.09885453432798386,
+      "share": 0.03707604855298996,
+      "direction": "higher value lowers the buy score"
+    },
+    {
+      "feature": "ProductRelated_Duration",
+      "mean_abs_shap": 0.0950796976685524,
+      "share": 0.035660270601511,
+      "direction": "higher value raises the buy score"
+    },
+    {
+      "feature": "TrafficType",
+      "mean_abs_shap": 0.08573976159095764,
+      "share": 0.03215726464986801,
+      "direction": "higher value raises the buy score"
+    },
+    {
+      "feature": "Month",
+      "mean_abs_shap": 0.07726722955703735,
+      "share": 0.02897958643734455,
+      "direction": "categorical (see notebook 04)"
+    }
+  ],
+  "top3_share": 0.5088120102882385,
+  "lime": {
+    "k": 3.0,
+    "sessions": 30.0,
+    "shap_lime_top_k_overlap": 0.4888888888888889,
+    "lime_repeat_top_k_overlap": 0.6444444444444444
+  }
+}

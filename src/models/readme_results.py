@@ -20,6 +20,7 @@ from src.models.evaluate import best_threshold, profit_at_threshold
 from src.models.model_zoo import MODEL_NAMES
 
 START, END = "<!-- RESULTS:START -->", "<!-- RESULTS:END -->"
+XAI_START, XAI_END = "<!-- XAI:START -->", "<!-- XAI:END -->"
 PRETTY = {
     "LogReg": "Logistic Regression",
     "DecisionTree": "Decision Tree",
@@ -129,13 +130,54 @@ def build_results_block(models_dir: Path) -> str:
     return "\n".join(lines)
 
 
+def build_xai_block(models_dir: Path) -> str:
+    """Markdown for the README "Explainability" section, from models/xai_summary.json."""
+    summary = json.loads((models_dir / "xai_summary.json").read_text(encoding="utf-8"))
+    lime = summary["lime"]
+    k = int(lime["k"])
+    top = summary["top_features"][:5]
+    rows = [f"| {f['feature']} | {f['share']:.1%} | {f['direction']} |" for f in top]
+    return "\n".join(
+        [
+            "## Explainability (SHAP and LIME)",
+            "",
+            f"The deployed {summary['model']} is explained with **SHAP** (exact for tree models, "
+            "values add up to the model score) and cross-checked with **LIME**. Share of the "
+            "total SHAP importance on the held-out test rows:",
+            "",
+            "| Feature | Share | Effect |",
+            "|---|---|---|",
+            *rows,
+            "",
+            "![SHAP global importance](docs/images/22_shap_global.png)",
+            "",
+            "One prediction at a time, SHAP shows what pushed that visitor's score up or down:",
+            "",
+            "![One session explained](docs/images/26_shap_local_borderline.png)",
+            "",
+            f"On {int(lime['sessions'])} random test sessions LIME's top {k} features matched "
+            f"SHAP's top {k} {lime['shap_lime_top_k_overlap']:.0%} of the time, and LIME matched "
+            f"itself across two runs {lime['lime_repeat_top_k_overlap']:.0%} of the time. SHAP is "
+            "therefore the main explanation and LIME a sanity check. Details: "
+            "`notebooks/04_xai.ipynb` and the [model card](docs/model_card.md).",
+        ]
+    )
+
+
+def _replace_block(text: str, start: str, end: str, body: str) -> str:
+    block = f"{start}\n{body}\n{end}"
+    return re.sub(re.escape(start) + ".*?" + re.escape(end), lambda _: block, text, flags=re.S)
+
+
 def update_readme(readme: Path, models_dir: Path) -> None:
     text = readme.read_text(encoding="utf-8")
     if START not in text or END not in text:
         raise SystemExit(f"Add the markers {START} and {END} to the README first.")
-    block = f"{START}\n{build_results_block(models_dir)}\n{END}"
-    new = re.sub(re.escape(START) + ".*?" + re.escape(END), lambda _: block, text, flags=re.S)
-    readme.write_text(new, encoding="utf-8")
+    text = _replace_block(text, START, END, build_results_block(models_dir))
+    has_xai = (models_dir / "xai_summary.json").exists()
+    if XAI_START in text and XAI_END in text and has_xai:
+        text = _replace_block(text, XAI_START, XAI_END, build_xai_block(models_dir))
+    readme.write_text(text, encoding="utf-8")
     print(f"Updated {readme.name} from {models_dir}")
 
 
