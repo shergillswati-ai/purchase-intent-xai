@@ -179,3 +179,48 @@ def test_imbalance_strategies_build_and_fit(sample) -> None:
         assert ("smote" in dict(pipe.steps)) == (strategy == "smote")
     with pytest.raises(ValueError):
         build_strategy_pipeline("magic", cfg, "LogReg", y.to_numpy())
+
+
+def test_readme_results_block_is_built_from_the_models_folder(tmp_path):
+    """The README table is generated from model_comparison.csv, never typed by hand."""
+    import json
+
+    import pandas as pd
+
+    from src.models.readme_results import build_results_block, update_readme
+
+    rows, reports = [], {}
+    for variant, base in [("with_pagevalues", 0.84), ("no_pagevalues", 0.52)]:
+        for i, name in enumerate(["XGBoost", "LogReg"]):
+            rows.append(
+                {
+                    "variant": variant,
+                    "model": name,
+                    "pr_auc_mean": base - 0.01 * i,
+                    "pr_auc_std": 0.01,
+                }
+            )
+        cm = [[900, 1100], [30, 370]]
+        holdout = {"pr_auc": base, "recall": 0.9, "precision": 0.3, "confusion_matrix": cm}
+        reports[variant] = {
+            "model": "XGBoost",
+            "threshold": 0.2,
+            "cv": {"pr_auc_mean": base},
+            "holdout_at_threshold": holdout,
+        }
+        oof = pd.DataFrame({"y_true": [0, 0, 1, 1] * 25, "proba": [0.1, 0.3, 0.6, 0.9] * 25})
+        oof.to_csv(tmp_path / f"{variant}_oof.csv", index=False)
+        (tmp_path / f"{variant}_report.json").write_text(json.dumps(reports[variant]))
+    pd.DataFrame(rows).to_csv(tmp_path / "model_comparison.csv", index=False)
+
+    block = build_results_block(tmp_path)
+    assert "| XGBoost | **0.840** | **0.520** |" in block
+    assert "| Logistic Regression | 0.830 | 0.510 |" in block
+    assert "CatBoost could not be loaded" in block
+
+    readme = tmp_path / "README.md"
+    readme.write_text("intro\n<!-- RESULTS:START -->\nSTALE-NUMBERS\n<!-- RESULTS:END -->\nend\n")
+    update_readme(readme, tmp_path)
+    text = readme.read_text()
+    assert "STALE-NUMBERS" not in text
+    assert text.startswith("intro") and text.rstrip().endswith("end")
