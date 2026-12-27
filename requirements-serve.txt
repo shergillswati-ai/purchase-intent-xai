@@ -1,0 +1,13 @@
+# Only what is needed to RUN the API and the dashboard (used by the Dockerfile).
+# Versions must match requirements.txt; tests/test_deployment_files.py checks this.
+pandas==3.0.5
+numpy==2.5.3
+scikit-learn==1.9.1
+joblib==1.6.0
+PyYAML==6.0.3
+pydantic==2.13.5
+shap==0.54.1
+fastapi==0.168.5
+uvicorn==0.58.0
+streamlit==1.69.0
+plotly==7.3.0

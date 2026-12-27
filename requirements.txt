@@ -19,6 +19,9 @@ fastapi==0.168.5
 uvicorn==0.58.0
 httpx==0.29.0   # needed by FastAPI's test client
 
+# Dashboard
+streamlit==1.69.0
+
 # Notebooks and charts
 plotly==7.3.0
 nbformat==5.11.1
@@ -28,4 +31,4 @@ kaleido==1.5.2
 # Quality
 pytest==9.1.1
 ruff==0.17.8
-streamlit==1.69.0
+mlflow==3.19.0

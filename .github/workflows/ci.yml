@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint, test, retrain
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Lint
+        run: python -m ruff check .
+
+      # On Linux nothing blocks the native libraries, so all six models must load here.
+      - name: Check that all six model libraries load
+        run: python -c "import xgboost, lightgbm, catboost, shap, lime; print('all libraries load')"
+
+      - name: Tests
+        run: python -m pytest -q
+
+      # Proves the whole pipeline can be rebuilt from the raw CSV, with all six models.
+      - name: Retrain all models
+        run: python -m src.models.train
+
+      - name: Every model was trained
+        run: |
+          python - <<'PY'
+          import pandas as pd
+          table = pd.read_csv("models/model_comparison.csv")
+          models = sorted(table["model"].unique())
+          print(models)
+          assert len(models) == 6, f"expected 6 models, got {models}"
+          PY
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    needs: test
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: purchase-intent-xai:ci
+
+      - name: The API starts and answers /health
+        run: |
+          docker run -d --name api -p 8000:8000 purchase-intent-xai:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8000/health; then exit 0; fi
+            sleep 2
+          done
+          docker logs api
+          exit 1

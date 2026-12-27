@@ -9,3 +9,8 @@ __pycache__/
 mlruns/
 .vscode/
 .DS_Store
+
+mlflow.db
+mlruns/
+mlartifacts/
+catboost_info/

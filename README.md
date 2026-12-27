@@ -6,7 +6,7 @@ Streamlit dashboard.
 
 > **Status:** data, EDA, feature engineering, model comparison, explainability (SHAP, LIME,
 > model card), the FastAPI service and the Streamlit dashboard are done. Docker, MLflow and CI
-> are next (see the roadmap at the bottom).
+> are written (first CI run pending); README polish and the demo video come after (see the roadmap at the bottom).
 
 ## What the data says
 
@@ -116,6 +116,21 @@ session, get the probability, the yes/no decision and the top reasons), **Funnel
 **Model comparison**, **Explainability** (SHAP importance, LIME agreement, model card) and
 **Metrics** (confusion matrix and the profit curve). The dashboard never trains anything: it only
 reads the files in `models/`, and the loaded model is cached so pages stay fast.
+
+## Docker, MLflow and CI
+
+```powershell
+docker compose up --build        # API on :8000 and dashboard on :8501, one small image
+```
+
+- **Docker:** one image (`Dockerfile`, runs as a non-root user) serves both apps. It installs only
+  `requirements-serve.txt` (no training libraries) and never trains: it reads the saved files in `models/`.
+- **MLflow:** `python -m src.tracking.mlflow_log` writes the saved results (parameters, metrics, files)
+  of each variant to a local MLflow store without retraining. Browse them with
+  `mlflow ui --backend-store-uri sqlite:///mlflow.db`.
+- **CI (GitHub Actions):** every push runs ruff, the tests, retrains all six models from the raw CSV
+  on Linux (where nothing blocks the libraries), then builds the Docker image and checks that
+  the API answers `/health`.
 
 ## Setup (Windows PowerShell)
 

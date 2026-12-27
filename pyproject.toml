@@ -8,6 +8,11 @@ select = ["E", "F", "I", "B"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+filterwarnings = [
+    # FastAPI's TestClient asks for `httpx2`; the installed httpx still works. Only this one
+    # message is hidden, every other warning is still shown.
+    "ignore:Using `httpx` with `starlette.testclient`",
+]
 
 [tool.ruff.lint.per-file-ignores]
 # Notebooks put `sys.path` setup before imports and have long chart lines: that is fine there.
