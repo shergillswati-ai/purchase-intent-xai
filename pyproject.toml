@@ -14,3 +14,6 @@ pythonpath = ["."]
 "*.ipynb" = ["E402", "E501"]
 # The model card is a long Markdown template, so long text lines are fine there.
 "src/explain/model_card.py" = ["E501"]
+
+# The dashboard script must put the project root on sys.path before importing `src`.
+"dashboard/app.py" = ["E402"]

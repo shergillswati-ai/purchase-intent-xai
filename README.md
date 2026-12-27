@@ -5,8 +5,8 @@ explains each prediction with SHAP and LIME and serves it through a FastAPI serv
 Streamlit dashboard.
 
 > **Status:** data, EDA, feature engineering, model comparison, explainability (SHAP, LIME,
-> model card) and the FastAPI service are done. Dashboard, Docker and CI are next (see the
-> roadmap at the bottom).
+> model card), the FastAPI service and the Streamlit dashboard are done. Docker, MLflow and CI
+> are next (see the roadmap at the bottom).
 
 ## What the data says
 
@@ -32,18 +32,17 @@ held-out test rows (20%). Mean PR-AUC across folds:
 
 | Model | With `PageValues` | Without `PageValues` |
 |---|---|---|
-| CatBoost | **0.847** | **0.525** |
-| LightGBM | 0.835 | 0.508 |
-| Random Forest | 0.826 | 0.523 |
+| LightGBM | **0.835** | 0.508 |
+| Random Forest | 0.826 | **0.523** |
 | Logistic Regression | 0.820 | 0.517 |
 | Decision Tree | 0.799 | 0.476 |
 
-XGBoost could not be loaded on the machine that produced these numbers (a Windows Application Control policy blocked its library), so it is not in the table. The code skips a blocked model and carries on.
+XGBoost, CatBoost could not be loaded on the machine that produced these numbers (a Windows Application Control policy blocked their libraries), so they are not in the table. The code skips a blocked model and carries on.
 
 ![Model comparison](docs/images/16_model_comparison.png)
 
-- The leading models are statistically close: the best beats the runner-up by at most 0.012, while the fold-to-fold spread is about 0.017. The choice between them is about speed and explainability, not a big score gap.
-- Allowing or forbidding `PageValues` changes the best score by about 0.32. Choosing between the top models changes it by about 0.012.
+- The leading models are statistically close: the best beats the runner-up by at most 0.009, while the fold-to-fold spread is about 0.017. The choice between them is about speed and explainability, not a big score gap.
+- Allowing or forbidding `PageValues` changes the best score by about 0.31. Choosing between the top models changes it by about 0.009.
 - Held-out test PR-AUC agrees with cross-validation (0.840 vs 0.826 with `PageValues`, 0.535 vs 0.523 without), so there is no sign of overfitting to the validation folds.
 - Handling the class imbalance (nothing, class weights or SMOTE) changes profit by only about 1% in the experiment in notebook 03. Choosing the **threshold** matters far more.
 
@@ -106,6 +105,18 @@ Every request is validated first: a rate above 1, an unknown month or a missing 
 refused with a clear `422` message and never reaches the model. Only categories the model saw
 in training are accepted. `PageValues` is optional because the deployed model does not use it.
 
+## Dashboard (Streamlit)
+
+```powershell
+streamlit run dashboard/app.py
+```
+
+Six tabs: **Overview** (KPIs and the PageValues warning), **Live scoring** (pick a preset or type a
+session, get the probability, the yes/no decision and the top reasons), **Funnel and cohorts**,
+**Model comparison**, **Explainability** (SHAP importance, LIME agreement, model card) and
+**Metrics** (confusion matrix and the profit curve). The dashboard never trains anything: it only
+reads the files in `models/`, and the loaded model is cached so pages stay fast.
+
 ## Setup (Windows PowerShell)
 
 ```powershell
@@ -123,6 +134,7 @@ python -m src.models.train              # compare the models, save the winners (
 python -m src.explain.run               # SHAP + LIME summary and docs/model_card.md
 python -m src.models.readme_results     # refresh the Results and Explainability sections from models/
 uvicorn src.api.main:app --reload       # start the API on http://127.0.0.1:8000/docs
+streamlit run dashboard/app.py          # start the dashboard on http://localhost:8501
 ```
 
 Notebooks (open in VS Code and choose the `.venv` kernel):
@@ -145,6 +157,7 @@ src/preprocessing/       ColumnTransformer inside a Pipeline
 src/models/              model zoo, training, threshold logic, imbalance experiment
 src/explain/             SHAP and LIME explainers, model card builder
 src/api/                 FastAPI service (schemas, scoring logic, web layer)
+dashboard/               Streamlit dashboard (data.py = numbers, charts.py = plots, app.py = pages)
 src/utils/               logging and metrics
 tests/                   pytest suite
 notebooks/               EDA, features, modelling, explainability
@@ -169,5 +182,5 @@ docs/                    PRD, chart images, model card
 - [x] Six models, stratified CV, business threshold, imbalance experiment
 - [x] SHAP and LIME explanations, model card
 - [x] FastAPI service (`/predict`, `/predict/batch`, `/health`, `/model-info`)
-- [ ] Streamlit dashboard
+- [x] Streamlit dashboard (overview, live scoring, funnel and cohorts, model comparison, explainability, metrics)
 - [ ] Docker, MLflow, GitHub Actions

@@ -28,3 +28,4 @@ kaleido==1.5.2
 # Quality
 pytest==9.1.1
 ruff==0.17.8
+streamlit==1.69.0
