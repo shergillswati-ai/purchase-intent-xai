@@ -201,7 +201,7 @@ def fit_and_report(
     )
 
     settings.models_dir.mkdir(parents=True, exist_ok=True)
-    joblib.dump(pipeline, settings.model_path(variant))
+    joblib.dump(pipeline, settings.model_path(variant), compress=3)  # compressed: ~3x smaller
     pd.DataFrame({"y_true": np.asarray(y_train), "proba": cv.oof_proba}).to_csv(
         settings.models_dir / f"{variant}_oof.csv", index=False
     )

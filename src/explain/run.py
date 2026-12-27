@@ -7,8 +7,8 @@ Writes:
   models/xai_summary.json      the numbers the README and the model card quote
   docs/model_card.md           the model card, built from the saved reports
 
-SHAP and LIME are computed on the 20% hold-out rows (never seen in training), with a small
-random sample of the training rows as the background for LIME.
+SHAP and LIME are computed on a random sample of the 20% hold-out rows (never seen in
+training), with a small random sample of the training rows as the background for LIME.
 """
 
 from __future__ import annotations
@@ -32,6 +32,7 @@ logger = get_logger(__name__)
 SUMMARY_FILE = "xai_summary.json"
 IMPORTANCE_FILE = "shap_importance.csv"
 TOP_FEATURES = 10
+SHAP_ROWS = 800  # explain a random sample of the test rows: plenty for stable averages, and fast
 
 
 def split_like_training(settings: Settings) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -64,6 +65,7 @@ def build_summary(
     s = settings or get_settings()
     bundle = se.load_bundle(s)
     train, test = split_like_training(s)
+    test = test.sample(min(len(test), SHAP_ROWS), random_state=s.random_seed).reset_index(drop=True)
     X_test_t = se.transform(bundle, test)
     background = se.transform(bundle, train.sample(500, random_state=s.random_seed))
 

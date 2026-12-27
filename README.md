@@ -4,8 +4,9 @@ Predicts whether an online shopping session ends in a purchase, and (in the next
 explains each prediction with SHAP and LIME and serves it through a FastAPI service and a
 Streamlit dashboard.
 
-> **Status:** data, EDA, feature engineering, model comparison and explainability (SHAP, LIME,
-> model card) are done. API, dashboard, Docker and CI are next (see the roadmap at the bottom).
+> **Status:** data, EDA, feature engineering, model comparison, explainability (SHAP, LIME,
+> model card) and the FastAPI service are done. Dashboard, Docker and CI are next (see the
+> roadmap at the bottom).
 
 ## What the data says
 
@@ -31,44 +32,44 @@ held-out test rows (20%). Mean PR-AUC across folds:
 
 | Model | With `PageValues` | Without `PageValues` |
 |---|---|---|
-| XGBoost | **0.842** | 0.520 |
+| CatBoost | **0.847** | **0.525** |
 | LightGBM | 0.835 | 0.508 |
-| Random Forest | 0.826 | **0.523** |
+| Random Forest | 0.826 | 0.523 |
 | Logistic Regression | 0.820 | 0.517 |
 | Decision Tree | 0.799 | 0.476 |
 
-CatBoost could not be loaded on the machine that produced these numbers (a Windows Application Control policy blocked its library), so it is not in the table. The code skips a blocked model and carries on.
+XGBoost could not be loaded on the machine that produced these numbers (a Windows Application Control policy blocked its library), so it is not in the table. The code skips a blocked model and carries on.
 
 ![Model comparison](docs/images/16_model_comparison.png)
 
-- The leading models are statistically close: the best beats the runner-up by at most 0.007, while the fold-to-fold spread is about 0.017. The choice between them is about speed and explainability, not a big score gap.
-- Allowing or forbidding `PageValues` changes the best score by about 0.32. Choosing between the top models changes it by about 0.007.
-- Held-out test PR-AUC agrees with cross-validation (0.857 vs 0.842 with `PageValues`, 0.544 vs 0.520 without), so there is no sign of overfitting to the validation folds.
+- The leading models are statistically close: the best beats the runner-up by at most 0.012, while the fold-to-fold spread is about 0.017. The choice between them is about speed and explainability, not a big score gap.
+- Allowing or forbidding `PageValues` changes the best score by about 0.32. Choosing between the top models changes it by about 0.012.
+- Held-out test PR-AUC agrees with cross-validation (0.840 vs 0.826 with `PageValues`, 0.535 vs 0.523 without), so there is no sign of overfitting to the validation folds.
 - Handling the class imbalance (nothing, class weights or SMOTE) changes profit by only about 1% in the experiment in notebook 03. Choosing the **threshold** matters far more.
 
 ### Threshold from business value, not 0.5
 
-Profit = buyers reached x value per buyer - sessions flagged x cost per contact (assumptions in `src/config/config.yaml`: 25 and 2). The best threshold for the deployed model is about 0.23, which earns roughly 15% more than the default 0.5 on out-of-fold predictions.
+Profit = buyers reached x value per buyer - sessions flagged x cost per contact (assumptions in `src/config/config.yaml`: 25 and 2). The best threshold for the deployed model is about 0.12, which earns roughly 47% more than the default 0.5 on out-of-fold predictions.
 
 ![Profit curve](docs/images/18_profit_curve.png)
 
-The deployed model is the **no-PageValues** XGBoost (`deployment.variant` and `deployment.model` in the config), the honest early-session model. The other variant is saved too, as the upper bound.
+The deployed model is the **no-PageValues** RandomForest (`deployment.variant` and `deployment.model` in the config), the honest early-session model. The other variant is saved too, as the upper bound.
 
-At the business threshold it finds 92% of the buyers in the test rows; 25% of the sessions it flags really buy.
+At the business threshold it finds 92% of the buyers in the test rows; 24% of the sessions it flags really buy.
 <!-- RESULTS:END -->
 
 <!-- XAI:START -->
 ## Explainability (SHAP and LIME)
 
-The deployed XGBoost is explained with **SHAP** (exact for tree models, values add up to the model score) and cross-checked with **LIME**. Share of the total SHAP importance on the held-out test rows:
+The deployed Random Forest is explained with **SHAP** (exact for tree models, values add up to the model score) and cross-checked with **LIME**. Share of the total SHAP importance on 800 random held-out test rows:
 
 | Feature | Share | Effect |
 |---|---|---|
-| ProductRelated | 20.3% | higher value raises the buy score |
-| ExitRates | 16.0% | higher value lowers the buy score |
-| total_pages | 14.6% | higher value raises the buy score |
-| BounceRates | 7.3% | higher value lowers the buy score |
-| total_duration | 5.1% | higher value raises the buy score |
+| ProductRelated | 17.1% | higher value raises the buy score |
+| total_pages | 14.2% | higher value raises the buy score |
+| ExitRates | 11.9% | higher value lowers the buy score |
+| BounceRates | 9.2% | higher value lowers the buy score |
+| bounce_exit_gap | 6.8% | higher value lowers the buy score |
 
 ![SHAP global importance](docs/images/22_shap_global.png)
 
@@ -76,8 +77,34 @@ One prediction at a time, SHAP shows what pushed that visitor's score up or down
 
 ![One session explained](docs/images/26_shap_local_borderline.png)
 
-On 30 random test sessions LIME's top 3 features matched SHAP's top 3 49% of the time, and LIME matched itself across two runs 64% of the time. SHAP is therefore the main explanation and LIME a sanity check. Details: `notebooks/04_xai.ipynb` and the [model card](docs/model_card.md).
+On 30 random test sessions LIME's top 3 features matched SHAP's top 3 52% of the time, and LIME matched itself across two runs 78% of the time. SHAP is therefore the main explanation and LIME a sanity check. Details: `notebooks/04_xai.ipynb` and the [model card](docs/model_card.md).
 <!-- XAI:END -->
+
+## API (FastAPI)
+
+The deployed model is served as a small web service. It is loaded once at startup, so a
+prediction takes a few milliseconds.
+
+```powershell
+uvicorn src.api.main:app --reload
+```
+
+Open <http://127.0.0.1:8000/docs> for the interactive test page, or call it from PowerShell:
+
+```powershell
+Invoke-RestMethod -Uri http://127.0.0.1:8000/predict -Method Post -ContentType "application/json" -Body (Get-Content docs\example_session.json -Raw)
+```
+
+| Endpoint | What it does |
+|---|---|
+| `GET /health` | Is the service up and the model loaded? |
+| `GET /model-info` | Deployed model, threshold, held-out metrics, expected input columns |
+| `POST /predict` | Purchase probability, yes/no at the business threshold, top SHAP reasons for one session (`?explain=false`, `?top_k=3`) |
+| `POST /predict/batch` | Up to 500 sessions at once (reasons are off by default) |
+
+Every request is validated first: a rate above 1, an unknown month or a missing field is
+refused with a clear `422` message and never reaches the model. Only categories the model saw
+in training are accepted. `PageValues` is optional because the deployed model does not use it.
 
 ## Setup (Windows PowerShell)
 
@@ -95,6 +122,7 @@ python -m ruff check .                  # lint
 python -m src.models.train              # compare the models, save the winners (about 1 minute)
 python -m src.explain.run               # SHAP + LIME summary and docs/model_card.md
 python -m src.models.readme_results     # refresh the Results and Explainability sections from models/
+uvicorn src.api.main:app --reload       # start the API on http://127.0.0.1:8000/docs
 ```
 
 Notebooks (open in VS Code and choose the `.venv` kernel):
@@ -116,6 +144,7 @@ src/features/            FeatureEngineer (8 behaviour features)
 src/preprocessing/       ColumnTransformer inside a Pipeline
 src/models/              model zoo, training, threshold logic, imbalance experiment
 src/explain/             SHAP and LIME explainers, model card builder
+src/api/                 FastAPI service (schemas, scoring logic, web layer)
 src/utils/               logging and metrics
 tests/                   pytest suite
 notebooks/               EDA, features, modelling, explainability
@@ -139,6 +168,6 @@ docs/                    PRD, chart images, model card
 - [x] Feature engineering and importance analysis
 - [x] Six models, stratified CV, business threshold, imbalance experiment
 - [x] SHAP and LIME explanations, model card
-- [ ] FastAPI service (`/predict`, `/health`)
+- [x] FastAPI service (`/predict`, `/predict/batch`, `/health`, `/model-info`)
 - [ ] Streamlit dashboard
 - [ ] Docker, MLflow, GitHub Actions

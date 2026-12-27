@@ -138,6 +138,7 @@ def test_model_card_is_built_from_the_files(tmp_path) -> None:
     summary = {
         "variant": VARIANT,
         "model": "XGBClassifier",
+        "n_test_rows": 800,
         "shap_additivity_max_error": 1e-6,
         "top_features": [
             {
@@ -161,3 +162,19 @@ def test_model_card_is_built_from_the_files(tmp_path) -> None:
     assert "does **not** use `PageValues`" in card
     assert "about 25.0% of flagged sessions" not in card  # 370 / 1470 = 25.2%
     assert "25.2%" in card
+
+
+def test_a_saved_model_whose_library_is_blocked_gives_a_clear_import_error(
+    monkeypatch, tmp_path
+) -> None:
+    """If Windows blocks a DLL while the model is unpickled, callers get one clear ImportError."""
+    settings = get_settings().model_copy(deep=True)
+    settings.paths.models_dir = str(tmp_path)
+    (tmp_path / f"{VARIANT}_model.joblib").write_bytes(b"not a real model")
+
+    def broken(path):
+        raise RuntimeError("first line\nError message(s): ['[WinError 4551] blocked']")
+
+    monkeypatch.setattr(se.joblib, "load", broken)
+    with pytest.raises(ImportError, match="WinError 4551"):
+        se.load_bundle(settings, VARIANT)

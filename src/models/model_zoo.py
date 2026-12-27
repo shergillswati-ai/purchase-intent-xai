@@ -12,6 +12,7 @@ warning and the others still work.
 
 from __future__ import annotations
 
+import importlib
 from collections.abc import Callable
 
 import numpy as np
@@ -61,8 +62,24 @@ def _random_forest(seed: int, weight: float, balanced: bool) -> BaseEstimator:
     )
 
 
+def _import(module: str, name: str):
+    """Import `name` from `module`; ANY failure to load the library becomes an ImportError.
+
+    Most libraries raise ImportError when Windows blocks one of their DLLs, but XGBoost raises
+    its own `XGBoostError`. Turning both into ImportError lets the rest of the project treat a
+    blocked library the same way: skip it with a warning instead of crashing.
+    """
+    try:
+        return getattr(importlib.import_module(module), name)
+    except ImportError:
+        raise
+    except Exception as exc:
+        lines = [line.strip() for line in str(exc).splitlines() if line.strip()]
+        raise ImportError(f"{module} could not be loaded: {lines[-1] if lines else exc}") from exc
+
+
 def _xgboost(seed: int, weight: float, balanced: bool) -> BaseEstimator:
-    from xgboost import XGBClassifier
+    XGBClassifier = _import("xgboost", "XGBClassifier")  # noqa: N806
 
     return XGBClassifier(
         n_estimators=300,
@@ -78,7 +95,7 @@ def _xgboost(seed: int, weight: float, balanced: bool) -> BaseEstimator:
 
 
 def _lightgbm(seed: int, weight: float, balanced: bool) -> BaseEstimator:
-    from lightgbm import LGBMClassifier
+    LGBMClassifier = _import("lightgbm", "LGBMClassifier")  # noqa: N806
 
     return LGBMClassifier(
         n_estimators=300,
@@ -95,7 +112,7 @@ def _lightgbm(seed: int, weight: float, balanced: bool) -> BaseEstimator:
 
 
 def _catboost(seed: int, weight: float, balanced: bool) -> BaseEstimator:
-    from catboost import CatBoostClassifier
+    CatBoostClassifier = _import("catboost", "CatBoostClassifier")  # noqa: N806
 
     return CatBoostClassifier(
         iterations=300,

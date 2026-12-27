@@ -83,7 +83,18 @@ def load_bundle(settings: Settings | None = None, variant: Variant | None = None
     path = s.model_path(chosen)
     if not path.exists():
         raise FileNotFoundError(f"{path} not found. Run `python -m src.models.train` first.")
-    return bundle_from_pipeline(joblib.load(path), s, chosen)
+    try:
+        pipeline = joblib.load(path)
+    except ImportError:
+        raise
+    except Exception as exc:  # e.g. XGBoostError when Windows blocks xgboost.dll
+        lines = [line.strip() for line in str(exc).splitlines() if line.strip()]
+        raise ImportError(
+            f"{path.name} needs a library that cannot be loaded on this machine: "
+            f"{lines[-1] if lines else exc}. Train a model that works here "
+            "(set deployment.model in config.yaml) with `python -m src.models.train`."
+        ) from exc
+    return bundle_from_pipeline(pipeline, s, chosen)
 
 
 def bundle_from_pipeline(pipeline: Pipeline, settings: Settings, variant: Variant) -> Bundle:

@@ -231,6 +231,7 @@ def test_readme_xai_block_is_built_from_the_summary(tmp_path):
 
     summary = {
         "model": "XGBClassifier",
+        "n_test_rows": 800,
         "top_features": [
             {"feature": "ProductRelated", "share": 0.24, "direction": "higher value raises"}
         ],
@@ -245,3 +246,17 @@ def test_readme_xai_block_is_built_from_the_summary(tmp_path):
     block = build_xai_block(tmp_path)
     assert "| ProductRelated | 24.0% | higher value raises |" in block
     assert "matched SHAP's top 3 50% of the time" in block
+
+
+def test_a_library_that_raises_its_own_error_is_treated_as_blocked(monkeypatch) -> None:
+    """XGBoost raises XGBoostError (not ImportError) when Windows blocks xgboost.dll."""
+
+    def broken(name):
+        raise RuntimeError("first line\nError message(s): ['[WinError 4551] blocked']")
+
+    monkeypatch.setattr(model_zoo.importlib, "import_module", broken)
+    models = get_models()
+    assert "XGBoost" not in models and "LightGBM" not in models
+    assert "RandomForest" in models  # pure scikit-learn, never blocked
+    with pytest.raises(ImportError, match="WinError 4551"):
+        get_model("XGBoost")

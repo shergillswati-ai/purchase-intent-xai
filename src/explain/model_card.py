@@ -85,7 +85,7 @@ assumptions in `config.yaml`). On the test rows it earns about {report["holdout_
 
 ## Explainability
 SHAP (exact for tree models) shows what pushed each prediction up or down; LIME gives a second,
-independent local view. Share of total SHAP importance on the test rows:
+independent local view. Share of total SHAP importance on {summary["n_test_rows"]} random test rows:
 
 | Feature | Share | Effect |
 |---|---|---|

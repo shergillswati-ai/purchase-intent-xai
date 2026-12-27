@@ -65,8 +65,10 @@ def build_results_block(models_dir: Path) -> str:
     if skipped:
         lines.append(
             f"{', '.join(skipped)} could not be loaded on the machine that produced these "
-            "numbers (a Windows Application Control policy blocked its library), so it is not "
-            "in the table. The code skips a blocked model and carries on."
+            "numbers (a Windows Application Control policy blocked "
+            f"{'its library' if len(skipped) == 1 else 'their libraries'}), so "
+            f"{'it is' if len(skipped) == 1 else 'they are'} not in the table. "
+            "The code skips a blocked model and carries on."
         )
         lines.append("")
     lines += ["![Model comparison](docs/images/16_model_comparison.png)", ""]
@@ -143,7 +145,7 @@ def build_xai_block(models_dir: Path) -> str:
             "",
             f"The deployed {summary['model']} is explained with **SHAP** (exact for tree models, "
             "values add up to the model score) and cross-checked with **LIME**. Share of the "
-            "total SHAP importance on the held-out test rows:",
+            f"total SHAP importance on {summary['n_test_rows']} random held-out test rows:",
             "",
             "| Feature | Share | Effect |",
             "|---|---|---|",

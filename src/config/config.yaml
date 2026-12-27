@@ -79,4 +79,7 @@ business:
 #   no_pagevalues   : honest early-session model (safer default for live scoring)
 deployment:
   variant: no_pagevalues
-  model: XGBoost   # auto = best CV PR-AUC. XGBoost is tied with the best and loads everywhere.
+  # RandomForest: best CV PR-AUC without PageValues, and it needs only scikit-learn, so it loads
+  # on every machine (Windows Application Control can block the boosting libraries' DLLs).
+  # auto = best CV PR-AUC among the models that load on this machine.
+  model: RandomForest
