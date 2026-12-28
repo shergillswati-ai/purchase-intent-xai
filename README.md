@@ -2,9 +2,8 @@
 
 [![CI](https://github.com/shergillswati-ai/purchase-intent-xai/actions/workflows/ci.yml/badge.svg)](https://github.com/shergillswati-ai/purchase-intent-xai/actions/workflows/ci.yml)
 
-Predicts whether an online shopping session ends in a purchase, and (in the next steps)
-explains each prediction with SHAP and LIME and serves it through a FastAPI service and a
-Streamlit dashboard.
+Predicts whether an online shopping session ends in a purchase, explains each prediction
+with SHAP and LIME, and serves it through a FastAPI service and a Streamlit dashboard.
 
 > **Status:** data, EDA, feature engineering, model comparison, explainability (SHAP, LIME,
 > model card), the FastAPI service, the Streamlit dashboard, Docker, MLflow logging and GitHub
