@@ -201,7 +201,7 @@ with tab_live:
             with g:
                 show_chart(charts.gauge_chart(result["purchase_probability"], result["threshold"]))
             with t:
-                st.metric("Purchase probability", f"{result['purchase_probability']:.1%}")
+                st.metric("Purchase probability", f"{result['purchase_probability']:.2%}")
                 st.write(f"Threshold: **{result['threshold']:.2f}** (chosen from business profit)")
                 if result["flagged"]:
                     st.success(result["decision"])

@@ -13,4 +13,4 @@ mlartifacts
 mlflow.db
 *.zip
 err.txt
-docs/images/*.gif
+docs/images

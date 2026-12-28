@@ -1,12 +1,43 @@
 # E-Commerce Purchase Intent Prediction using Explainable AI
 
+[![CI](https://github.com/shergillswati-ai/purchase-intent-xai/actions/workflows/ci.yml/badge.svg)](https://github.com/shergillswati-ai/purchase-intent-xai/actions/workflows/ci.yml)
+
 Predicts whether an online shopping session ends in a purchase, and (in the next steps)
 explains each prediction with SHAP and LIME and serves it through a FastAPI service and a
 Streamlit dashboard.
 
 > **Status:** data, EDA, feature engineering, model comparison, explainability (SHAP, LIME,
-> model card), the FastAPI service and the Streamlit dashboard are done. Docker, MLflow and CI
-> are written (first CI run pending); README polish and the demo video come after (see the roadmap at the bottom).
+> model card), the FastAPI service, the Streamlit dashboard, Docker, MLflow logging and GitHub
+> Actions CI are done (CI is green). The demo video comes last (see the roadmap at the bottom).
+
+## Screenshots
+
+**Dashboard: overview.** Accuracy is a trap (84.3% by predicting "no purchase"), and 55% of sessions have `PageValues = 0`.
+
+![Dashboard overview](docs/images/dashboard-overview.jpeg)
+
+**Live scoring.** One session in, a probability, a yes/no decision and the reasons (SHAP) out.
+
+![Live scoring](docs/images/dashboard-live-scoring.jpeg)
+
+**Model comparison.** Cross-validated PR-AUC, with and without `PageValues`.
+
+![Model comparison](docs/images/dashboard-model-comparison.jpeg)
+
+**Explainability.** SHAP importance, example sessions and how far LIME agrees with SHAP.
+
+![Explainability](docs/images/dashboard-explainability.jpeg)
+
+**MLflow.** The `no_pagevalues` run (the deployed variant): parameters and metrics.
+
+![MLflow run](docs/images/mlflow-metrics.jpeg)
+
+<details>
+<summary>More metrics from the same run</summary>
+
+![MLflow run, remaining metrics](docs/images/mlflow-metrics-2.jpeg)
+
+</details>
 
 ## What the data says
 
@@ -198,4 +229,4 @@ docs/                    PRD, chart images, model card
 - [x] SHAP and LIME explanations, model card
 - [x] FastAPI service (`/predict`, `/predict/batch`, `/health`, `/model-info`)
 - [x] Streamlit dashboard (overview, live scoring, funnel and cohorts, model comparison, explainability, metrics)
-- [ ] Docker, MLflow, GitHub Actions
+- [x] Docker, MLflow, GitHub Actions (CI green)

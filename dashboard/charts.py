@@ -24,7 +24,7 @@ def funnel_chart(stages: pd.DataFrame) -> go.Figure:
         go.Funnel(
             y=stages["stage"],
             x=stages["sessions"],
-            textinfo="value+percent initial",
+            texttemplate="%{value:,}<br>%{percentInitial:.1%} of all",
             marker={"color": [BLUE, "#748ffc", GREEN]},
         )
     )
